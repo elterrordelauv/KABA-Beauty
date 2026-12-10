@@ -1,7 +1,9 @@
 {
-  "description": "A minimalist e-commerce homepage offering a seamless shopping experience for beauty products with easy navigation and quick add-to-cart features.",
+  "title": "KABA Beauty | Belleza y cuidado personal",
+  "description": "Descubre maquillaje, cuidado facial, productos capilares y accesorios en KABA Beauty. Haz tu pedido por WhatsApp.",
+  "language": "es",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,

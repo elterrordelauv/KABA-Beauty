@@ -40,7 +40,7 @@ export const CATEGORIES = [
 
 export const PRODUCT_IMAGE_BUCKET = "product-images"
 
-export const MAX_IMAGE_SIZE = 5 * 1024 * 1024
+export const MAX_IMAGE_SIZE = 20 * 1024 * 1024
 
 export const IMAGE_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",

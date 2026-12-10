@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react"
 
 import logoKaba from "../logoKABA.png"
 
+import { compressImage } from "../lib/images"
+
 import { supabase } from "../lib/supabase"
 
 import {
@@ -145,6 +147,16 @@ function AdminPage({
     return () => previewUrls.forEach((url) => URL.revokeObjectURL(url))
   }, [imageFiles])
 
+  // Incluye categorías antiguas que ya existan en productos guardados, para no
+  // perderlas al editar.
+  const categoryOptions = [
+    ...new Set([
+      ...CATEGORIES,
+      ...products.map((product) => product.category),
+      form.category,
+    ]),
+  ].filter(Boolean)
+
   const signIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
@@ -213,7 +225,7 @@ function AdminPage({
     }
 
     if (selectedFiles.some((file) => file.size > MAX_IMAGE_SIZE)) {
-      setMessage("Cada imagen debe pesar como máximo 5 MB.")
+      setMessage("Cada imagen debe pesar como máximo 20 MB.")
 
       return
     }
@@ -259,7 +271,9 @@ function AdminPage({
     try {
       const newImageUrls: string[] = []
 
-      for (const imageFile of imageFiles) {
+      for (const originalFile of imageFiles) {
+        const imageFile = await compressImage(originalFile)
+
         const extension = IMAGE_TYPES[imageFile.type]
 
         const uploadedImagePath = `${crypto.randomUUID()}.${extension}`
@@ -651,20 +665,20 @@ function AdminPage({
               </label>
               <label className="text-sm">
                 Categoría
-                <input
+                <select
                   required
-                  list="product-categories"
                   value={form.category}
                   onChange={(event) =>
                     setForm({ ...form, category: event.target.value })
                   }
-                  className="mt-1 w-full border border-[#E4D8D0] px-3 py-2.5"
-                />
-                <datalist id="product-categories">
-                  {CATEGORIES.map((item) => (
-                    <option key={item} value={item} />
+                  className="mt-1 w-full border border-[#E4D8D0] bg-white px-3 py-2.5"
+                >
+                  {categoryOptions.map((item) => (
+                    <option key={item} value={item}>
+                      {item}
+                    </option>
                   ))}
-                </datalist>
+                </select>
               </label>
               <label className="text-sm">
                 Precio (CLP)
@@ -746,8 +760,8 @@ function AdminPage({
                   <span>
                     Arrastra imágenes aquí o haz clic para elegirlas
                     <span className="mt-1 block text-xs text-[#8A7570]">
-                      Puedes seleccionar varias · JPG, PNG o WebP · máximo 5 MB
-                      cada una
+                      Puedes seleccionar varias · JPG, PNG o WebP · máximo 20 MB
+                      cada una · se optimizan automáticamente
                     </span>
                   </span>
                 </label>
