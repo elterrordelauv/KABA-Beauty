@@ -2,6 +2,8 @@ import { formatCLP, getProductImages } from "../lib/products"
 
 import type { CartItem } from "../hooks/useCart"
 
+import useDialog from "../hooks/useDialog"
+
 export default function CartDrawer({
   items,
 
@@ -31,23 +33,27 @@ export default function CartDrawer({
 
   onCheckout: () => void
 }) {
+  const dialogRef = useDialog<HTMLElement>(onClose)
+
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-black/35"
       onClick={onClose}
     >
       <aside
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-title"
-        className="flex h-full w-full max-w-md flex-col bg-[#FAF8F5] p-5 shadow-xl"
+        className="flex h-full w-full max-w-md flex-col bg-[#FAF8F5] p-5 shadow-xl outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[#E4D8D0] pb-4">
           <h2 id="cart-title" className="font-serif text-2xl">
             Tu pedido
           </h2>
-          <button onClick={onClose} className="p-2" aria-label="Cerrar carrito">
+          <button onClick={onClose} className="h-11 w-11" aria-label="Cerrar carrito">
             ✕
           </button>
         </div>
@@ -75,25 +81,28 @@ export default function CartDrawer({
                     <div className="min-w-0 flex-1">
                       <p className="font-serif">{product.name}</p>
                       <p className="mt-1 text-sm">{formatCLP(product.price)}</p>
-                      <div className="mt-2 flex items-center gap-3 text-sm">
+                      <div className="mt-2 flex items-center gap-1 text-sm">
                         <button
                           onClick={() => onChangeQuantity(product, -1)}
+                          className="h-11 w-11 border border-[#E4D8D0] text-lg"
                           aria-label={`Quitar una unidad de ${product.name}`}
                         >
                           −
                         </button>
-                        <span>{quantity}</span>
+                        <span className="min-w-8 text-center tabular-nums">
+                          {quantity}
+                        </span>
                         <button
                           onClick={() => onChangeQuantity(product, 1)}
                           disabled={quantity >= product.stock}
                           aria-label={`Agregar una unidad de ${product.name}`}
-                          className="disabled:opacity-30"
+                          className="h-11 w-11 border border-[#E4D8D0] text-lg disabled:opacity-30"
                         >
                           +
                         </button>
                         <button
                           onClick={() => onRemove(product.id)}
-                          className="ml-auto text-xs text-[#8A7570] underline"
+                          className="ml-auto py-3 pl-3 text-xs text-[#8A7570] underline"
                         >
                           Quitar
                         </button>

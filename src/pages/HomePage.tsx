@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import AboutSection from "../components/AboutSection"
 import CartDrawer from "../components/CartDrawer"
@@ -14,6 +14,13 @@ import ProductDetailModal from "../components/ProductDetailModal"
 import type { CartItem } from "../hooks/useCart"
 
 import type { Product } from "../lib/products"
+
+// Ignora mayúsculas y tildes: "champu" encuentra "Champú".
+const normalizeText = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase("es")
 
 const WHATSAPP_NUMBER = (import.meta.env.VITE_WHATSAPP_NUMBER ?? "").replace(
   /\D/g,
@@ -74,21 +81,47 @@ export default function HomePage({
 
   const [category, setCategory] = useState("Todas")
 
-  useEffect(() => {
-    if (!selectedProduct) return
+  const dialogOpen = useRef(false)
 
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedProduct(null)
+  // Cada ventana agrega una entrada al historial, para que el botón "atrás" del
+  // celular la cierre en vez de salir de la tienda.
+  useEffect(() => {
+    const onPopState = () => {
+      dialogOpen.current = false
+      setCartOpen(false)
+      setSelectedProduct(null)
     }
 
-    window.addEventListener("keydown", closeOnEscape)
+    window.addEventListener("popstate", onPopState)
 
-    return () => window.removeEventListener("keydown", closeOnEscape)
-  }, [selectedProduct])
+    return () => window.removeEventListener("popstate", onPopState)
+  }, [])
+
+  const trackDialogOpen = () => {
+    if (dialogOpen.current) return
+    dialogOpen.current = true
+    window.history.pushState({}, "")
+  }
+
+  const closeDialog = () => {
+    setCartOpen(false)
+    setSelectedProduct(null)
+
+    if (!dialogOpen.current) return
+    dialogOpen.current = false
+    window.history.back()
+  }
+
+  const openCart = () => {
+    trackDialogOpen()
+    setCartOpen(true)
+  }
 
   const openProductDetails = (product: Product) => {
     const quantityInCart =
       cartItems.find((item) => item.product.id === product.id)?.quantity ?? 0
+
+    trackDialogOpen()
 
     setSelectedProduct(product)
 
@@ -106,7 +139,7 @@ export default function HomePage({
     : 0
 
   const visibleProducts = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase("es")
+    const normalizedQuery = normalizeText(query.trim())
 
     return products.filter((product) => {
       const matchesCategory =
@@ -114,11 +147,9 @@ export default function HomePage({
 
       const matchesQuery =
         !normalizedQuery ||
-        `${product.name} ${product.description} ${product.category}`
-
-          .toLocaleLowerCase("es")
-
-          .includes(normalizedQuery)
+        normalizeText(
+          `${product.name} ${product.description} ${product.category}`,
+        ).includes(normalizedQuery)
 
       return product.active && matchesCategory && matchesQuery
     })
@@ -164,12 +195,12 @@ export default function HomePage({
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#2C2320]">
-      <Header cartCount={cartCount} onOpenCart={() => setCartOpen(true)} />
+      <Header cartCount={cartCount} onOpenCart={openCart} />
       <main>
         <HeroSection />
         <section
           id="catalogo"
-          className="scroll-mt-24 mx-auto max-w-7xl px-5 py-16 md:px-10 md:py-20"
+          className="scroll-mt-28 md:scroll-mt-20 mx-auto max-w-7xl px-5 py-16 md:px-10 md:py-20"
         >
           <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
             <div>
@@ -229,7 +260,9 @@ export default function HomePage({
             </div>
           ) : visibleProducts.length === 0 ? (
             <p className="py-16 text-center text-sm text-[#8A7570]">
-              Aún no hay productos publicados en esta categoría.
+              {query.trim()
+                ? "No encontramos productos con esa búsqueda."
+                : "Aún no hay productos publicados en esta categoría."}
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
@@ -260,9 +293,9 @@ export default function HomePage({
           onAddToCart={() => {
             addToCart(selectedProduct, detailQuantity)
 
-            setSelectedProduct(null)
+            closeDialog()
           }}
-          onClose={() => setSelectedProduct(null)}
+          onClose={closeDialog}
         />
       )}
       <Footer />
@@ -289,7 +322,7 @@ export default function HomePage({
           items={cartItems}
           subtotal={subtotal}
           error={cartError}
-          onClose={() => setCartOpen(false)}
+          onClose={closeDialog}
           onChangeQuantity={changeQuantity}
           onRemove={removeFromCart}
           onCheckout={sendWhatsAppOrder}

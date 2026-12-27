@@ -2,6 +2,9 @@
   "title": "KABA Beauty | Belleza y cuidado personal",
   "description": "Descubre maquillaje, cuidado facial, productos capilares y accesorios en KABA Beauty. Haz tu pedido por WhatsApp.",
   "language": "es",
+  "icons": {
+    "icon": "/favicon.png"
+  },
   "robots": {
     "index": true
   },

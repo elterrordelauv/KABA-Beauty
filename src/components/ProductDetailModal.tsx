@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 
+import useDialog from "../hooks/useDialog"
+
 import { formatCLP, getProductImages, type Product } from "../lib/products"
 
 export default function ProductDetailModal({
@@ -27,6 +29,8 @@ export default function ProductDetailModal({
 
   onClose: () => void
 }) {
+  const dialogRef = useDialog<HTMLElement>(onClose)
+
   const images = getProductImages(product)
 
   const [selectedImage, setSelectedImage] = useState(0)
@@ -41,10 +45,12 @@ export default function ProductDetailModal({
       onClick={onClose}
     >
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="product-detail-title"
-        className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto bg-[#FAF8F5] shadow-2xl md:grid md:grid-cols-2"
+        className="relative max-h-[90vh] w-full max-w-3xl overflow-y-auto bg-[#FAF8F5] shadow-2xl outline-none md:grid md:grid-cols-2"
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -55,15 +61,19 @@ export default function ProductDetailModal({
         >
           ✕
         </button>
-        <div>
-          <div className="aspect-square bg-[#F0E8E2] md:aspect-auto md:min-h-[28rem]">
+        <div className="flex flex-col">
+          <div
+            className={`relative aspect-square md:aspect-auto md:min-h-[28rem] md:flex-1 ${
+              images[selectedImage] ? "bg-white" : "bg-[#F0E8E2]"
+            }`}
+          >
             {images[selectedImage] ? (
               <img
                 src={images[selectedImage]}
                 alt={`${product.name}${
                   images.length > 1 ? `, foto ${selectedImage + 1}` : ""
                 }`}
-                className="h-full w-full object-cover"
+                className="absolute inset-0 h-full w-full object-contain"
               />
             ) : (
               <div className="flex h-full min-h-64 items-center justify-center p-8 text-center font-serif text-3xl text-[#B8866A]">

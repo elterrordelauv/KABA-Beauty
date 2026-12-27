@@ -1,4 +1,4 @@
-import logoKaba from "../logoKABA.png"
+import logoKaba from "../logoKABA.webp"
 
 export default function HeroSection() {
   return (

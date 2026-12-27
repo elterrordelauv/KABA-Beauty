@@ -2,7 +2,7 @@ export default function AboutSection() {
   return (
     <section
       id="nosotros"
-      className="relative scroll-mt-24 overflow-hidden bg-[#F1E4DC]"
+      className="relative scroll-mt-28 md:scroll-mt-20 overflow-hidden bg-[#F1E4DC]"
     >
       <div
         aria-hidden="true"

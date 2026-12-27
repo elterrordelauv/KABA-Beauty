@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react"
 
-import logoKaba from "../logoKABA.png"
+import logoKaba from "../logoKABA.webp"
 
 import { compressImage } from "../lib/images"
 
