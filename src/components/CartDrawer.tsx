@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from "motion/react"
 
-import { formatCLP, getProductImages } from "../lib/products"
+import { formatCLP, getFullName, getProductImages } from "../lib/products"
 
 import type { CartItem } from "../hooks/useCart"
 
@@ -50,7 +50,7 @@ export default function CartDrawer({
         transition={{ type: "spring", stiffness: 320, damping: 36 }}
       >
         <div className="flex items-center justify-between border-b border-linea pb-4">
-          <h2 id="cart-title" className="font-serif text-3xl">
+          <h2 id="cart-title" className="font-titulo text-3xl">
             Tu pedido
           </h2>
           <button
@@ -93,7 +93,7 @@ export default function CartDrawer({
                       className="overflow-hidden border-b border-linea"
                     >
                       <div className="flex gap-4 py-4">
-                        <div className="h-24 w-20 shrink-0 overflow-hidden rounded-[0.35rem_1.2rem_0.35rem_1.2rem] bg-rubor">
+                        <div className="h-24 w-20 shrink-0 overflow-hidden rounded-2xl bg-rubor">
                           {image && (
                             <img
                               src={image}
@@ -103,18 +103,23 @@ export default function CartDrawer({
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="font-serif text-lg leading-snug">
+                          <p className="font-titulo text-lg leading-snug">
                             {product.name}
                           </p>
+                          {product.variant_name && (
+                            <p className="text-sm text-suave">
+                              {product.variant_name}
+                            </p>
+                          )}
                           <p className="mt-1 text-sm">
                             {formatCLP(product.price)}
                           </p>
                           <div className="mt-2 flex items-center justify-between text-sm">
-                            <div className="flex items-center rounded-full border border-linea bg-white">
+                            <div className="flex items-center rounded-full bg-tinta text-white">
                               <button
                                 onClick={() => onChangeQuantity(product, -1)}
-                                className="h-11 w-11 rounded-full text-lg transition-colors hover:bg-rubor"
-                                aria-label={`Quitar una unidad de ${product.name}`}
+                                className="h-11 w-11 rounded-full text-lg transition-colors hover:bg-rosa"
+                                aria-label={`Quitar una unidad de ${getFullName(product)}`}
                               >
                                 −
                               </button>
@@ -124,8 +129,8 @@ export default function CartDrawer({
                               <button
                                 onClick={() => onChangeQuantity(product, 1)}
                                 disabled={quantity >= product.stock}
-                                aria-label={`Agregar una unidad de ${product.name}`}
-                                className="h-11 w-11 rounded-full text-lg transition-colors hover:bg-rubor disabled:opacity-30"
+                                aria-label={`Agregar una unidad de ${getFullName(product)}`}
+                                className="h-11 w-11 rounded-full text-lg transition-colors hover:bg-rosa disabled:opacity-30"
                               >
                                 +
                               </button>
@@ -151,7 +156,7 @@ export default function CartDrawer({
                   key={subtotal}
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="font-serif text-2xl"
+                  className="font-titulo text-2xl"
                 >
                   {formatCLP(subtotal)}
                 </m.span>

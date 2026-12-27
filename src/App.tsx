@@ -4,9 +4,20 @@ import AdminPage from "./pages/AdminPage"
 
 import HomePage from "./pages/HomePage"
 
+import ProductPage from "./pages/ProductPage"
+
+import StoreLayout from "./components/StoreLayout"
+
 import useCart from "./hooks/useCart"
 
-import type { Product } from "./lib/products"
+import {
+  COLUMN_SETS,
+  findProductByPath,
+  groupVariants,
+  type Product,
+} from "./lib/products"
+
+import { navigate, usePath } from "./lib/router"
 
 import { supabase } from "./lib/supabase"
 
@@ -19,9 +30,15 @@ function App() {
 
   const [galleryEnabled, setGalleryEnabled] = useState(true)
 
-  const [isAdminRoute, setIsAdminRoute] = useState(
-    window.location.pathname === "/admin",
-  )
+  // Ofertas, etiquetas y colores.
+  const [extrasEnabled, setExtrasEnabled] = useState(true)
+
+  // Se guardan aquí para conservarlos al volver desde un producto.
+  const [query, setQuery] = useState("")
+
+  const [category, setCategory] = useState("Todas")
+
+  const path = usePath()
 
   const cart = useCart(products)
 
@@ -38,61 +55,39 @@ function App() {
 
     setLoading(true)
 
-    const galleryResult = await supabase
-
-      .from("products")
-
-      .select(
-        "id, name, description, category, price, stock, image_url, image_urls, active",
-      )
-
-      .order("created_at", { ascending: false })
-
-    if (
-      galleryResult.error?.message.toLowerCase().includes("image_urls") &&
-      galleryResult.error.message.toLowerCase().includes("does not exist")
-    ) {
-      setGalleryEnabled(false)
-
-      const legacyResult = await supabase
-
+    for (const { columns, gallery, extras } of COLUMN_SETS) {
+      const { data, error: loadError } = await supabase
         .from("products")
-
-        .select(
-          "id, name, description, category, price, stock, image_url, active",
-        )
-
+        .select(columns)
         .order("created_at", { ascending: false })
+        .overrideTypes<Product[], { merge: false }>()
 
-      if (legacyResult.error) {
-        setError(`No se pudo cargar el catálogo: ${legacyResult.error.message}`)
+      // Falta una migración en Supabase: se prueba con las columnas anteriores.
+      if (loadError?.code === "42703" && gallery) continue
 
+      if (loadError) {
+        setError(`No se pudo cargar el catálogo: ${loadError.message}`)
         setProducts([])
-      } else {
-        console.warn(
-          "La migración de galería aún no está aplicada; se muestran las fotos existentes.",
-        )
-
-        setError("")
-
-        setProducts(
-          (legacyResult.data ?? []).map((product) => ({
-            ...product,
-
-            image_urls: product.image_url ? [product.image_url] : [],
-          })),
-        )
+        break
       }
-    } else if (galleryResult.error) {
-      setError(`No se pudo cargar el catálogo: ${galleryResult.error.message}`)
 
-      setProducts([])
-    } else {
       setError("")
-
-      setGalleryEnabled(true)
-
-      setProducts(galleryResult.data ?? [])
+      setGalleryEnabled(gallery)
+      setExtrasEnabled(extras)
+      setProducts(
+        groupVariants(
+          (data ?? []).map((product) => ({
+            ...product,
+            image_urls: product.image_urls ?? null,
+            compare_at_price: product.compare_at_price ?? null,
+            label: product.label ?? null,
+            variant_group: product.variant_group ?? null,
+            variant_name: product.variant_name ?? null,
+            variant_color: product.variant_color ?? null,
+          })),
+        ),
+      )
+      break
     }
 
     setLoading(false)
@@ -103,49 +98,63 @@ function App() {
   }, [loadProducts])
 
   useEffect(() => {
-    const onPopState = () =>
-      setIsAdminRoute(window.location.pathname === "/admin")
-
-    window.addEventListener("popstate", onPopState)
-
-    return () => window.removeEventListener("popstate", onPopState)
+    // Enlaces directos a una sección, por ejemplo "/#catalogo".
+    if (window.location.hash)
+      document.querySelector(window.location.hash)?.scrollIntoView()
   }, [])
 
-  const navigate = (admin: boolean) => {
-    const destination = admin ? "/admin" : "/"
-
-    if (window.location.pathname !== destination)
-      window.history.pushState({}, "", destination)
-
-    setIsAdminRoute(admin)
-
-    window.scrollTo({ top: 0, behavior: "smooth" })
-  }
-
-  if (isAdminRoute) {
+  if (/^\/admin(\/|$)/.test(path)) {
     return (
       <AdminPage
-        onBack={() => navigate(false)}
+        onBack={() => navigate("/")}
         onProductsChanged={loadProducts}
         catalogError={error}
+        loading={loading}
         products={products}
         galleryEnabled={galleryEnabled}
+        extrasEnabled={extrasEnabled}
       />
     )
   }
 
+  const publicProducts = products.filter((product) => product.active)
+
   return (
-    <HomePage
-      products={products}
-      loading={loading}
-      error={error}
+    <StoreLayout
       cartItems={cart.items}
       cartCount={cart.count}
       subtotal={cart.subtotal}
-      addToCart={cart.add}
       changeQuantity={cart.changeQuantity}
       removeFromCart={cart.remove}
-    />
+    >
+      {(openCart) =>
+        path.startsWith("/producto/") ? (
+          <ProductPage
+            product={findProductByPath(publicProducts, path)}
+            products={publicProducts}
+            loading={loading}
+            error={error}
+            cartItems={cart.items}
+            onAdd={cart.add}
+            onChangeQuantity={cart.changeQuantity}
+            onOpenCart={openCart}
+          />
+        ) : (
+          <HomePage
+            products={publicProducts}
+            loading={loading}
+            error={error}
+            cartItems={cart.items}
+            query={query}
+            category={category}
+            onQueryChange={setQuery}
+            onCategoryChange={setCategory}
+            onAdd={cart.add}
+            onChangeQuantity={cart.changeQuantity}
+          />
+        )
+      }
+    </StoreLayout>
   )
 }
 
