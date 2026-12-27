@@ -1,142 +1,180 @@
+import { AnimatePresence, m } from "motion/react"
+
 import { formatCLP, getProductImages } from "../lib/products"
 
 import type { CartItem } from "../hooks/useCart"
 
 import useDialog from "../hooks/useDialog"
 
+import { PetalShape } from "./Petals"
+
 export default function CartDrawer({
   items,
-
   subtotal,
-
   error,
-
   onClose,
-
   onChangeQuantity,
-
   onRemove,
-
   onCheckout,
 }: {
   items: CartItem[]
-
   subtotal: number
-
   error: string
-
   onClose: () => void
-
-  onChangeQuantity: CartItemChange
-
+  onChangeQuantity: (product: CartItem["product"], delta: number) => void
   onRemove: (productId: string) => void
-
   onCheckout: () => void
 }) {
   const dialogRef = useDialog<HTMLElement>(onClose)
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/35"
+    <m.div
+      className="fixed inset-0 z-50 flex justify-end bg-tinta/45 backdrop-blur-[2px]"
       onClick={onClose}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.25 }}
     >
-      <aside
+      <m.aside
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-title"
-        className="flex h-full w-full max-w-md flex-col bg-[#FAF8F5] p-5 shadow-xl outline-none"
+        className="flex h-full w-full max-w-md flex-col bg-nacar p-5 shadow-2xl outline-none sm:rounded-l-[2.5rem] sm:p-7"
         onClick={(event) => event.stopPropagation()}
+        initial={{ x: "100%" }}
+        animate={{ x: 0 }}
+        exit={{ x: "100%" }}
+        transition={{ type: "spring", stiffness: 320, damping: 36 }}
       >
-        <div className="flex items-center justify-between border-b border-[#E4D8D0] pb-4">
-          <h2 id="cart-title" className="font-serif text-2xl">
+        <div className="flex items-center justify-between border-b border-linea pb-4">
+          <h2 id="cart-title" className="font-serif text-3xl">
             Tu pedido
           </h2>
-          <button onClick={onClose} className="h-11 w-11" aria-label="Cerrar carrito">
+          <button
+            onClick={onClose}
+            className="h-11 w-11 rounded-full transition-colors hover:bg-rubor"
+            aria-label="Cerrar carrito"
+          >
             ✕
           </button>
         </div>
         {items.length === 0 ? (
-          <p className="flex-1 py-12 text-center text-sm text-[#8A7570]">
-            Tu pedido está vacío.
-          </p>
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 text-center">
+            <m.span
+              className="text-petalo"
+              animate={{ rotate: [-8, 8, -8], y: [0, -8, 0] }}
+              transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <PetalShape size={64} />
+            </m.span>
+            <p className="text-suave">Tu pedido está vacío.</p>
+            <button
+              onClick={onClose}
+              className="rounded-full bg-tinta px-6 py-3 text-sm text-white transition-colors hover:bg-rosa"
+            >
+              Ver productos
+            </button>
+          </div>
         ) : (
           <>
-            <div className="flex-1 divide-y divide-[#E4D8D0] overflow-y-auto">
-              {items.map(({ product, quantity }) => {
-                const image = getProductImages(product)[0]
+            <div className="-mx-1 flex-1 overflow-y-auto overflow-x-hidden px-1">
+              <AnimatePresence initial={false}>
+                {items.map(({ product, quantity }) => {
+                  const image = getProductImages(product)[0]
 
-                return (
-                  <div key={product.id} className="flex gap-4 py-4">
-                    <div className="h-20 w-16 shrink-0 bg-[#F0E8E2]">
-                      {image && (
-                        <img
-                          src={image}
-                          alt=""
-                          className="h-full w-full object-cover"
-                        />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-serif">{product.name}</p>
-                      <p className="mt-1 text-sm">{formatCLP(product.price)}</p>
-                      <div className="mt-2 flex items-center gap-1 text-sm">
-                        <button
-                          onClick={() => onChangeQuantity(product, -1)}
-                          className="h-11 w-11 border border-[#E4D8D0] text-lg"
-                          aria-label={`Quitar una unidad de ${product.name}`}
-                        >
-                          −
-                        </button>
-                        <span className="min-w-8 text-center tabular-nums">
-                          {quantity}
-                        </span>
-                        <button
-                          onClick={() => onChangeQuantity(product, 1)}
-                          disabled={quantity >= product.stock}
-                          aria-label={`Agregar una unidad de ${product.name}`}
-                          className="h-11 w-11 border border-[#E4D8D0] text-lg disabled:opacity-30"
-                        >
-                          +
-                        </button>
-                        <button
-                          onClick={() => onRemove(product.id)}
-                          className="ml-auto py-3 pl-3 text-xs text-[#8A7570] underline"
-                        >
-                          Quitar
-                        </button>
+                  return (
+                    <m.div
+                      key={product.id}
+                      exit={{ opacity: 0, x: 60, height: 0 }}
+                      transition={{ duration: 0.3 }}
+                      className="overflow-hidden border-b border-linea"
+                    >
+                      <div className="flex gap-4 py-4">
+                        <div className="h-24 w-20 shrink-0 overflow-hidden rounded-[0.35rem_1.2rem_0.35rem_1.2rem] bg-rubor">
+                          {image && (
+                            <img
+                              src={image}
+                              alt=""
+                              className="h-full w-full object-cover"
+                            />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-serif text-lg leading-snug">
+                            {product.name}
+                          </p>
+                          <p className="mt-1 text-sm">
+                            {formatCLP(product.price)}
+                          </p>
+                          <div className="mt-2 flex items-center justify-between text-sm">
+                            <div className="flex items-center rounded-full border border-linea bg-white">
+                              <button
+                                onClick={() => onChangeQuantity(product, -1)}
+                                className="h-11 w-11 rounded-full text-lg transition-colors hover:bg-rubor"
+                                aria-label={`Quitar una unidad de ${product.name}`}
+                              >
+                                −
+                              </button>
+                              <span className="min-w-7 text-center tabular-nums">
+                                {quantity}
+                              </span>
+                              <button
+                                onClick={() => onChangeQuantity(product, 1)}
+                                disabled={quantity >= product.stock}
+                                aria-label={`Agregar una unidad de ${product.name}`}
+                                className="h-11 w-11 rounded-full text-lg transition-colors hover:bg-rubor disabled:opacity-30"
+                              >
+                                +
+                              </button>
+                            </div>
+                            <button
+                              onClick={() => onRemove(product.id)}
+                              className="py-3 pl-3 text-suave underline underline-offset-4 hover:text-rosa"
+                            >
+                              Quitar
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                )
-              })}
+                    </m.div>
+                  )
+                })}
+              </AnimatePresence>
             </div>
-            <div className="border-t border-[#E4D8D0] pt-4">
-              <div className="mb-4 flex justify-between font-medium">
+            <div className="border-t border-linea pt-4">
+              <div className="mb-4 flex items-baseline justify-between">
                 <span>Total referencial</span>
-                <span>{formatCLP(subtotal)}</span>
+                <m.span
+                  key={subtotal}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="font-serif text-2xl"
+                >
+                  {formatCLP(subtotal)}
+                </m.span>
               </div>
-              <button
+              <m.button
                 onClick={onCheckout}
-                className="w-full bg-[#2C2320] px-4 py-4 text-xs uppercase tracking-[0.14em] text-white hover:bg-[#B8866A]"
+                whileTap={{ scale: 0.97 }}
+                className="w-full rounded-full bg-tinta px-4 py-4 text-white transition-colors hover:bg-rosa"
               >
                 Continuar por WhatsApp
-              </button>
+              </m.button>
               {error && (
                 <p role="alert" className="mt-3 text-sm text-[#8B3C35]">
                   {error}
                 </p>
               )}
-              <p className="mt-3 text-center text-xs text-[#8A7570]">
+              <p className="mt-3 text-center text-xs text-suave">
                 El pago y el despacho se coordinan directamente con la tienda.
               </p>
             </div>
           </>
         )}
-      </aside>
-    </div>
+      </m.aside>
+    </m.div>
   )
 }
-
-type CartItemChange = (product: CartItem["product"], delta: number) => void

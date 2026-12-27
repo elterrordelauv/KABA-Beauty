@@ -18,6 +18,15 @@
   --color-ring: #B8866A;
   --radius: 2px;
 
+  /* Paleta de la tienda, tomada de las flores, el nácar y las ramas del logo */
+  --color-tinta: #3B1E26;
+  --color-rosa: #B83F5C;
+  --color-petalo: #F3B6C0;
+  --color-rubor: #FBE3E6;
+  --color-nacar: #FFF9F8;
+  --color-suave: #7A5A60;
+  --color-linea: #F0D3D7;
+
   --font-serif: 'Playfair Display', Georgia, serif;
   --font-sans: 'DM Sans', system-ui, sans-serif;
 }
@@ -59,4 +68,65 @@ body {
 
 .font-sans {
   font-family: var(--font-sans);
+}
+
+::selection {
+  background: #F3B6C0;
+  color: #3B1E26;
+}
+
+/* Reflejo de nácar detrás del logo */
+.nacar {
+  background:
+    radial-gradient(60% 60% at 30% 25%, #FFFFFF 0%, transparent 70%),
+    radial-gradient(55% 55% at 75% 30%, #E4DDF6 0%, transparent 70%),
+    radial-gradient(60% 60% at 70% 80%, #FFE3CF 0%, transparent 70%),
+    radial-gradient(60% 60% at 25% 80%, #DCEBF3 0%, transparent 70%);
+}
+
+.girar {
+  animation: girar 48s linear infinite;
+}
+
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
+.cinta {
+  animation: cinta 32s linear infinite;
+}
+
+@keyframes cinta {
+  to { transform: translateX(-50%); }
+}
+
+/* Pétalos: el contenedor mide la caída y cada pétalo se mece por su cuenta */
+.petalos {
+  container-type: size;
+}
+
+.petalo {
+  position: absolute;
+  top: 0;
+  animation: caer var(--duracion) linear var(--retraso) infinite;
+}
+
+.petalo > svg {
+  animation: mecer calc(var(--duracion) / 4) ease-in-out infinite alternate;
+}
+
+@keyframes caer {
+  from { transform: translate3d(0, -12cqh, 0) rotate(0deg); }
+  to { transform: translate3d(var(--deriva), 112cqh, 0) rotate(280deg); }
+}
+
+@keyframes mecer {
+  from { transform: translateX(-14px) rotateY(0deg); }
+  to { transform: translateX(14px) rotateY(65deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .petalos { display: none; }
+  .girar, .cinta { animation: none; }
 }

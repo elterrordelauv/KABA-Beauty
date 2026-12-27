@@ -2,6 +2,20 @@ import { useEffect, useRef } from "react"
 
 const FOCUSABLE = "a[href], button:not([disabled]), input, select, textarea"
 
+// Una ventana puede abrirse mientras otra termina su animación de salida, por
+// eso se cuentan los bloqueos en vez de guardar el valor anterior.
+let scrollLocks = 0
+
+function lockScroll() {
+  scrollLocks += 1
+  document.body.style.overflow = "hidden"
+
+  return () => {
+    scrollLocks -= 1
+    if (scrollLocks === 0) document.body.style.overflow = ""
+  }
+}
+
 /**
  * Comportamiento común de las ventanas superpuestas: cierra con Escape, evita
  * que la página se desplace detrás y mantiene el foco del teclado adentro.
@@ -16,9 +30,8 @@ export default function useDialog<T extends HTMLElement>(onClose: () => void) {
 
   useEffect(() => {
     const previousFocus = document.activeElement
-    const previousOverflow = document.body.style.overflow
+    const unlockScroll = lockScroll()
 
-    document.body.style.overflow = "hidden"
     dialogRef.current?.focus({ preventScroll: true })
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -49,7 +62,7 @@ export default function useDialog<T extends HTMLElement>(onClose: () => void) {
 
     return () => {
       window.removeEventListener("keydown", onKeyDown)
-      document.body.style.overflow = previousOverflow
+      unlockScroll()
       if (previousFocus instanceof HTMLElement)
         previousFocus.focus({ preventScroll: true })
     }
